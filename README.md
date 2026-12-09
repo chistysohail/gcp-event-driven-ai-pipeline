@@ -193,6 +193,7 @@ All sanitized command outputs and live test proofs are recorded in [`docs/eviden
 - [`docs/evidence/test_results.txt`](docs/evidence/test_results.txt) — `ruff check` and `pytest -v` unit test suite results
 - [`docs/evidence/terraform_plan.txt`](docs/evidence/terraform_plan.txt) — `terraform fmt -check`, `terraform validate`, and `terraform plan` output
 - [`docs/evidence/live_pipeline_evidence.txt`](docs/evidence/live_pipeline_evidence.txt) — Live GCP end-to-end tests (GCS upload -> BigQuery row, duplicate event idempotency check, poison-pill -> DLQ pull proof, and summary view output)
+- [`docs/evidence/teardown.log`](docs/evidence/teardown.log) — `terraform destroy` output and post-teardown GCP zero-resource verification
 
 ---
 
