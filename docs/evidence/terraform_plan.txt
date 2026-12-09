@@ -1,0 +1,808 @@
+=== terraform fmt -check -recursive ===
+FMT_EXIT=0
+
+=== terraform validate ===
+Success! The configuration is valid.
+
+VALIDATE_EXIT=0
+
+=== terraform plan ===
+data.google_project.current: Reading...
+data.google_storage_project_service_account.gcs_account: Reading...
+data.google_project.current: Read complete after 0s [id=projects/<YOUR_GCP_PROJECT_ID>]
+data.google_storage_project_service_account.gcs_account: Read complete after 0s [id=service-<YOUR_GCP_PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # google_artifact_registry_repository.docker_repo will be created
+  + resource "google_artifact_registry_repository" "docker_repo" {
+      + create_time      = (known after apply)
+      + description      = "Container images for the SCADA event-driven AI enrichment worker."
+      + effective_labels = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + format           = "DOCKER"
+      + id               = (known after apply)
+      + labels           = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + location         = "us-central1"
+      + mode             = "STANDARD_REPOSITORY"
+      + name             = (known after apply)
+      + project          = "<YOUR_GCP_PROJECT_ID>"
+      + repository_id    = "scada-pipeline"
+      + terraform_labels = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + update_time      = (known after apply)
+
+      + cleanup_policies {
+          + action = "KEEP"
+          + id     = "keep-recent-versions"
+
+          + most_recent_versions {
+              + keep_count            = 3
+              + package_name_prefixes = []
+            }
+        }
+
+      + vulnerability_scanning_config (known after apply)
+    }
+
+  # google_bigquery_dataset.scada_analytics will be created
+  + resource "google_bigquery_dataset" "scada_analytics" {
+      + creation_time              = (known after apply)
+      + dataset_id                 = "scada_analytics"
+      + default_collation          = (known after apply)
+      + delete_contents_on_destroy = true
+      + description                = "Enriched industrial SCADA and maintenance incident logs."
+      + effective_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + etag                       = (known after apply)
+      + friendly_name              = "SCADA Incident Analytics"
+      + id                         = (known after apply)
+      + is_case_insensitive        = (known after apply)
+      + labels                     = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + last_modified_time         = (known after apply)
+      + location                   = "US"
+      + max_time_travel_hours      = (known after apply)
+      + project                    = "<YOUR_GCP_PROJECT_ID>"
+      + self_link                  = (known after apply)
+      + storage_billing_model      = (known after apply)
+      + terraform_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+
+      + access (known after apply)
+    }
+
+  # google_bigquery_dataset_iam_member.worker_bq_editor will be created
+  + resource "google_bigquery_dataset_iam_member" "worker_bq_editor" {
+      + dataset_id = "scada_analytics"
+      + etag       = (known after apply)
+      + id         = (known after apply)
+      + member     = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + project    = (known after apply)
+      + role       = "roles/bigquery.dataEditor"
+    }
+
+  # google_bigquery_table.enriched_incidents will be created
+  + resource "google_bigquery_table" "enriched_incidents" {
+      + clustering                   = [
+          + "severity",
+          + "fault_category",
+          + "asset_id",
+        ]
+      + creation_time                = (known after apply)
+      + dataset_id                   = "scada_analytics"
+      + deletion_protection          = false
+      + description                  = "Validated, AI-enriched SCADA maintenance incidents deduplicated by deterministic event_id."
+      + effective_labels             = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + etag                         = (known after apply)
+      + expiration_time              = (known after apply)
+      + generated_schema_columns     = (known after apply)
+      + id                           = (known after apply)
+      + ignore_auto_generated_schema = false
+      + labels                       = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + last_modified_time           = (known after apply)
+      + location                     = (known after apply)
+      + max_staleness                = (known after apply)
+      + num_bytes                    = (known after apply)
+      + num_long_term_bytes          = (known after apply)
+      + num_rows                     = (known after apply)
+      + project                      = "<YOUR_GCP_PROJECT_ID>"
+      + schema                       = jsonencode(
+            [
+              + {
+                  + description = "Deterministic SHA-256 idempotency key."
+                  + mode        = "REQUIRED"
+                  + name        = "event_id"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Originating Pub/Sub message ID."
+                  + mode        = "NULLABLE"
+                  + name        = "pubsub_message_id"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "GCS URI or Pub/Sub source identifier."
+                  + mode        = "REQUIRED"
+                  + name        = "source_uri"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "UTC timestamp of the SCADA incident (partition column)."
+                  + mode        = "REQUIRED"
+                  + name        = "incident_timestamp"
+                  + type        = "TIMESTAMP"
+                },
+              + {
+                  + description = "UTC timestamp when enriched record was stored."
+                  + mode        = "REQUIRED"
+                  + name        = "ingested_at"
+                  + type        = "TIMESTAMP"
+                },
+              + {
+                  + description = "Plant or substation identifier."
+                  + mode        = "NULLABLE"
+                  + name        = "site_id"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Normalized industrial equipment identifier."
+                  + mode        = "REQUIRED"
+                  + name        = "asset_id"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "CRITICAL, HIGH, MEDIUM, or LOW."
+                  + mode        = "REQUIRED"
+                  + name        = "severity"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Standardized industrial fault taxonomy."
+                  + mode        = "REQUIRED"
+                  + name        = "fault_category"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Concise technical root cause summary."
+                  + mode        = "REQUIRED"
+                  + name        = "root_cause_summary"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Actionable remediation guidance."
+                  + mode        = "REQUIRED"
+                  + name        = "recommended_action"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Extraction confidence score in [0.0, 1.0]."
+                  + mode        = "REQUIRED"
+                  + name        = "confidence_score"
+                  + type        = "FLOAT64"
+                },
+              + {
+                  + description = "vertex_ai_gemini or deterministic_fallback."
+                  + mode        = "REQUIRED"
+                  + name        = "extraction_method"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Gemini model or fallback rule engine version."
+                  + mode        = "REQUIRED"
+                  + name        = "model_name"
+                  + type        = "STRING"
+                },
+              + {
+                  + description = "Original raw SCADA incident log for auditability."
+                  + mode        = "REQUIRED"
+                  + name        = "raw_payload"
+                  + type        = "STRING"
+                },
+            ]
+        )
+      + self_link                    = (known after apply)
+      + table_id                     = "enriched_incidents"
+      + terraform_labels             = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + type                         = (known after apply)
+
+      + time_partitioning {
+          + expiration_ms = (known after apply)
+          + field         = "incident_timestamp"
+          + type          = "DAY"
+        }
+    }
+
+  # google_bigquery_table.severity_fault_view will be created
+  + resource "google_bigquery_table" "severity_fault_view" {
+      + creation_time                = (known after apply)
+      + dataset_id                   = "scada_analytics"
+      + deletion_protection          = false
+      + description                  = "Aggregated incident metrics grouped by date, severity, and fault category."
+      + effective_labels             = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + etag                         = (known after apply)
+      + expiration_time              = (known after apply)
+      + generated_schema_columns     = (known after apply)
+      + id                           = (known after apply)
+      + ignore_auto_generated_schema = false
+      + labels                       = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + last_modified_time           = (known after apply)
+      + location                     = (known after apply)
+      + max_staleness                = (known after apply)
+      + num_bytes                    = (known after apply)
+      + num_long_term_bytes          = (known after apply)
+      + num_rows                     = (known after apply)
+      + project                      = "<YOUR_GCP_PROJECT_ID>"
+      + schema                       = (known after apply)
+      + self_link                    = (known after apply)
+      + table_id                     = "v_severity_fault_summary"
+      + terraform_labels             = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + type                         = (known after apply)
+
+      + view {
+          + query          = <<-EOT
+                SELECT
+                  DATE(incident_timestamp) AS incident_date,
+                  severity,
+                  fault_category,
+                  COUNT(*) AS incident_count,
+                  COUNT(DISTINCT asset_id) AS affected_assets,
+                  ROUND(AVG(confidence_score), 4) AS avg_confidence_score,
+                  COUNTIF(extraction_method = 'vertex_ai_gemini') AS ai_extracted_count,
+                  COUNTIF(extraction_method = 'deterministic_fallback') AS fallback_extracted_count,
+                  MAX(incident_timestamp) AS latest_incident_at
+                FROM `<YOUR_GCP_PROJECT_ID>.scada_analytics.enriched_incidents`
+                GROUP BY
+                  incident_date,
+                  severity,
+                  fault_category
+            EOT
+          + use_legacy_sql = false
+        }
+    }
+
+  # google_cloud_run_v2_service.enrichment_worker will be created
+  + resource "google_cloud_run_v2_service" "enrichment_worker" {
+      + conditions              = (known after apply)
+      + create_time             = (known after apply)
+      + creator                 = (known after apply)
+      + delete_time             = (known after apply)
+      + deletion_protection     = false
+      + effective_annotations   = (known after apply)
+      + effective_labels        = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + etag                    = (known after apply)
+      + expire_time             = (known after apply)
+      + generation              = (known after apply)
+      + id                      = (known after apply)
+      + ingress                 = "INGRESS_TRAFFIC_ALL"
+      + labels                  = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + last_modifier           = (known after apply)
+      + latest_created_revision = (known after apply)
+      + latest_ready_revision   = (known after apply)
+      + launch_stage            = (known after apply)
+      + location                = "us-central1"
+      + name                    = "scada-enrichment-worker"
+      + observed_generation     = (known after apply)
+      + project                 = "<YOUR_GCP_PROJECT_ID>"
+      + reconciling             = (known after apply)
+      + terminal_condition      = (known after apply)
+      + terraform_labels        = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + traffic_statuses        = (known after apply)
+      + uid                     = (known after apply)
+      + update_time             = (known after apply)
+      + uri                     = (known after apply)
+      + urls                    = (known after apply)
+
+      + template {
+          + max_instance_request_concurrency = (known after apply)
+          + service_account                  = "scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+          + timeout                          = (known after apply)
+
+          + containers {
+              + build_info = (known after apply)
+              + image      = "us-central1-docker.pkg.dev/<YOUR_GCP_PROJECT_ID>/scada-pipeline/scada-enrichment-worker:latest"
+
+              + env {
+                  + name  = "BIGQUERY_DATASET"
+                  + value = "scada_analytics"
+                }
+              + env {
+                  + name  = "BIGQUERY_TABLE"
+                  + value = "enriched_incidents"
+                }
+              + env {
+                  + name  = "GCP_PROJECT_ID"
+                  + value = "<YOUR_GCP_PROJECT_ID>"
+                }
+              + env {
+                  + name  = "GCP_REGION"
+                  + value = "us-central1"
+                }
+              + env {
+                  + name  = "VERTEX_AI_ENABLED"
+                  + value = "true"
+                }
+              + env {
+                  + name  = "VERTEX_AI_MODEL"
+                  + value = "gemini-2.5-flash"
+                }
+
+              + ports {
+                  + container_port = 8080
+                  + name           = (known after apply)
+                }
+
+              + resources {
+                  + cpu_idle = true
+                  + limits   = {
+                      + "cpu"    = "1"
+                      + "memory" = "512Mi"
+                    }
+                }
+
+              + startup_probe {
+                  + failure_threshold     = 3
+                  + initial_delay_seconds = 2
+                  + period_seconds        = 10
+                  + timeout_seconds       = 5
+
+                  + http_get {
+                      + path = "/healthz"
+                      + port = (known after apply)
+                    }
+                }
+            }
+
+          + scaling {
+              + max_instance_count = 2
+              + min_instance_count = 0
+            }
+        }
+
+      + traffic (known after apply)
+    }
+
+  # google_cloud_run_v2_service_iam_member.pubsub_run_invoker will be created
+  + resource "google_cloud_run_v2_service_iam_member" "pubsub_run_invoker" {
+      + etag     = (known after apply)
+      + id       = (known after apply)
+      + location = "us-central1"
+      + member   = "serviceAccount:scada-pubsub-invoker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + name     = "scada-enrichment-worker"
+      + project  = (known after apply)
+      + role     = "roles/run.invoker"
+    }
+
+  # google_project_iam_member.worker_bq_job_user will be created
+  + resource "google_project_iam_member" "worker_bq_job_user" {
+      + etag    = (known after apply)
+      + id      = (known after apply)
+      + member  = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + project = "<YOUR_GCP_PROJECT_ID>"
+      + role    = "roles/bigquery.jobUser"
+    }
+
+  # google_project_iam_member.worker_log_writer will be created
+  + resource "google_project_iam_member" "worker_log_writer" {
+      + etag    = (known after apply)
+      + id      = (known after apply)
+      + member  = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + project = "<YOUR_GCP_PROJECT_ID>"
+      + role    = "roles/logging.logWriter"
+    }
+
+  # google_project_iam_member.worker_vertex_user will be created
+  + resource "google_project_iam_member" "worker_vertex_user" {
+      + etag    = (known after apply)
+      + id      = (known after apply)
+      + member  = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + project = "<YOUR_GCP_PROJECT_ID>"
+      + role    = "roles/aiplatform.user"
+    }
+
+  # google_pubsub_subscription.scada_enrichment_push_sub will be created
+  + resource "google_pubsub_subscription" "scada_enrichment_push_sub" {
+      + ack_deadline_seconds       = 60
+      + effective_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + id                         = (known after apply)
+      + labels                     = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + message_retention_duration = "604800s"
+      + name                       = "scada-enrichment-push-sub"
+      + project                    = "<YOUR_GCP_PROJECT_ID>"
+      + terraform_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + topic                      = (known after apply)
+
+      + dead_letter_policy {
+          + dead_letter_topic     = (known after apply)
+          + max_delivery_attempts = 5
+        }
+
+      + expiration_policy (known after apply)
+
+      + push_config {
+          + push_endpoint = (known after apply)
+
+          + oidc_token {
+              + audience              = (known after apply)
+              + service_account_email = "scada-pubsub-invoker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+            }
+        }
+
+      + retry_policy {
+          + maximum_backoff = "15s"
+          + minimum_backoff = "5s"
+        }
+    }
+
+  # google_pubsub_subscription.scada_incidents_dlq_sub will be created
+  + resource "google_pubsub_subscription" "scada_incidents_dlq_sub" {
+      + ack_deadline_seconds       = 30
+      + effective_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + id                         = (known after apply)
+      + labels                     = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + message_retention_duration = "604800s"
+      + name                       = "scada-incidents-dlq-sub"
+      + project                    = "<YOUR_GCP_PROJECT_ID>"
+      + retain_acked_messages      = false
+      + terraform_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + topic                      = (known after apply)
+
+      + expiration_policy (known after apply)
+    }
+
+  # google_pubsub_subscription_iam_member.pubsub_dlq_subscriber will be created
+  + resource "google_pubsub_subscription_iam_member" "pubsub_dlq_subscriber" {
+      + etag         = (known after apply)
+      + id           = (known after apply)
+      + member       = "serviceAccount:service-<YOUR_GCP_PROJECT_NUMBER>@gcp-sa-pubsub.iam.gserviceaccount.com"
+      + project      = (known after apply)
+      + role         = "roles/pubsub.subscriber"
+      + subscription = (known after apply)
+    }
+
+  # google_pubsub_topic.scada_incidents will be created
+  + resource "google_pubsub_topic" "scada_incidents" {
+      + effective_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + id                         = (known after apply)
+      + labels                     = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + message_retention_duration = "86400s"
+      + name                       = "scada-incidents-topic"
+      + project                    = "<YOUR_GCP_PROJECT_ID>"
+      + terraform_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+
+      + message_storage_policy (known after apply)
+    }
+
+  # google_pubsub_topic.scada_incidents_dlq will be created
+  + resource "google_pubsub_topic" "scada_incidents_dlq" {
+      + effective_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + id                         = (known after apply)
+      + labels                     = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + message_retention_duration = "604800s"
+      + name                       = "scada-incidents-dlq"
+      + project                    = "<YOUR_GCP_PROJECT_ID>"
+      + terraform_labels           = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+
+      + message_storage_policy (known after apply)
+    }
+
+  # google_pubsub_topic_iam_member.gcs_publisher will be created
+  + resource "google_pubsub_topic_iam_member" "gcs_publisher" {
+      + etag    = (known after apply)
+      + id      = (known after apply)
+      + member  = "serviceAccount:service-<YOUR_GCP_PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com"
+      + project = (known after apply)
+      + role    = "roles/pubsub.publisher"
+      + topic   = (known after apply)
+    }
+
+  # google_pubsub_topic_iam_member.pubsub_dlq_publisher will be created
+  + resource "google_pubsub_topic_iam_member" "pubsub_dlq_publisher" {
+      + etag    = (known after apply)
+      + id      = (known after apply)
+      + member  = "serviceAccount:service-<YOUR_GCP_PROJECT_NUMBER>@gcp-sa-pubsub.iam.gserviceaccount.com"
+      + project = (known after apply)
+      + role    = "roles/pubsub.publisher"
+      + topic   = (known after apply)
+    }
+
+  # google_service_account.pubsub_invoker_sa will be created
+  + resource "google_service_account" "pubsub_invoker_sa" {
+      + account_id   = "scada-pubsub-invoker"
+      + description  = "Dedicated identity used by Pub/Sub OIDC push subscription to invoke private Cloud Run worker."
+      + disabled     = false
+      + display_name = "Pub/Sub Push Invoker SA for SCADA Worker"
+      + email        = "scada-pubsub-invoker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + id           = (known after apply)
+      + member       = "serviceAccount:scada-pubsub-invoker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + name         = (known after apply)
+      + project      = "<YOUR_GCP_PROJECT_ID>"
+      + unique_id    = (known after apply)
+    }
+
+  # google_service_account.worker_sa will be created
+  + resource "google_service_account" "worker_sa" {
+      + account_id   = "scada-enrichment-worker"
+      + description  = "Least-privilege runtime identity for reading raw SCADA logs, calling Vertex AI, and merging into BigQuery."
+      + disabled     = false
+      + display_name = "SCADA Enrichment Cloud Run Worker SA"
+      + email        = "scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + id           = (known after apply)
+      + member       = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + name         = (known after apply)
+      + project      = "<YOUR_GCP_PROJECT_ID>"
+      + unique_id    = (known after apply)
+    }
+
+  # google_service_account_iam_member.pubsub_token_creator will be created
+  + resource "google_service_account_iam_member" "pubsub_token_creator" {
+      + etag               = (known after apply)
+      + id                 = (known after apply)
+      + member             = "serviceAccount:service-<YOUR_GCP_PROJECT_NUMBER>@gcp-sa-pubsub.iam.gserviceaccount.com"
+      + role               = "roles/iam.serviceAccountTokenCreator"
+      + service_account_id = (known after apply)
+    }
+
+  # google_storage_bucket.raw_incidents will be created
+  + resource "google_storage_bucket" "raw_incidents" {
+      + effective_labels            = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + force_destroy               = true
+      + id                          = (known after apply)
+      + labels                      = {
+          + "domain"      = "scada-incidents"
+          + "environment" = "dev"
+          + "managed_by"  = "terraform"
+          + "project"     = "gcp-event-driven-ai-pipeline"
+        }
+      + location                    = "US-CENTRAL1"
+      + name                        = (known after apply)
+      + project                     = (known after apply)
+      + project_number              = (known after apply)
+      + public_access_prevention    = "enforced"
+      + rpo                         = (known after apply)
+      + self_link                   = (known after apply)
+      + storage_class               = "STANDARD"
+      + terraform_labels            = {
+          + "domain"                     = "scada-incidents"
+          + "environment"                = "dev"
+          + "goog-terraform-provisioned" = "true"
+          + "managed_by"                 = "terraform"
+          + "project"                    = "gcp-event-driven-ai-pipeline"
+        }
+      + time_created                = (known after apply)
+      + uniform_bucket_level_access = true
+      + updated                     = (known after apply)
+      + url                         = (known after apply)
+
+      + lifecycle_rule {
+          + action {
+              + type          = "Delete"
+                # (1 unchanged attribute hidden)
+            }
+          + condition {
+              + age                    = 30
+              + matches_prefix         = []
+              + matches_storage_class  = []
+              + matches_suffix         = []
+              + with_state             = (known after apply)
+                # (3 unchanged attributes hidden)
+            }
+        }
+
+      + soft_delete_policy (known after apply)
+
+      + versioning (known after apply)
+
+      + website (known after apply)
+    }
+
+  # google_storage_bucket_iam_member.worker_gcs_viewer will be created
+  + resource "google_storage_bucket_iam_member" "worker_gcs_viewer" {
+      + bucket = (known after apply)
+      + etag   = (known after apply)
+      + id     = (known after apply)
+      + member = "serviceAccount:scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+      + role   = "roles/storage.objectViewer"
+    }
+
+  # google_storage_notification.scada_raw_notification will be created
+  + resource "google_storage_notification" "scada_raw_notification" {
+      + bucket          = (known after apply)
+      + event_types     = [
+          + "OBJECT_FINALIZE",
+        ]
+      + id              = (known after apply)
+      + notification_id = (known after apply)
+      + payload_format  = "JSON_API_V1"
+      + self_link       = (known after apply)
+      + topic           = (known after apply)
+    }
+
+  # random_id.bucket_suffix will be created
+  + resource "random_id" "bucket_suffix" {
+      + b64_std     = (known after apply)
+      + b64_url     = (known after apply)
+      + byte_length = 4
+      + dec         = (known after apply)
+      + hex         = (known after apply)
+      + id          = (known after apply)
+    }
+
+Plan: 24 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + artifact_registry_repo         = "us-central1-docker.pkg.dev/<YOUR_GCP_PROJECT_ID>/scada-pipeline"
+  + bigquery_summary_view          = "<YOUR_GCP_PROJECT_ID>.scada_analytics.v_severity_fault_summary"
+  + bigquery_table                 = "<YOUR_GCP_PROJECT_ID>.scada_analytics.enriched_incidents"
+  + cloud_run_worker_url           = (known after apply)
+  + pubsub_dlq_subscription        = "scada-incidents-dlq-sub"
+  + pubsub_dlq_topic               = "scada-incidents-dlq"
+  + pubsub_invoker_service_account = "scada-pubsub-invoker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+  + pubsub_push_subscription       = "scada-enrichment-push-sub"
+  + pubsub_topic                   = "scada-incidents-topic"
+  + raw_incidents_bucket           = (known after apply)
+  + worker_service_account         = "scada-enrichment-worker@<YOUR_GCP_PROJECT_ID>.iam.gserviceaccount.com"
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
+PLAN_EXIT=0

@@ -1,0 +1,8 @@
+project_id         = "<YOUR_GCP_PROJECT_ID>"
+region             = "us-central1"
+bigquery_location  = "US"
+environment        = "dev"
+artifact_repo_id   = "scada-pipeline"
+vertex_ai_model    = "gemini-2.5-flash"
+vertex_ai_enabled  = true
+max_instance_count = 2

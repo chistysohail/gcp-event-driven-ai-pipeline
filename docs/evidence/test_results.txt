@@ -1,0 +1,43 @@
+=== ruff check worker tests ===
+All checks passed!
+RUFF_EXIT=0
+
+=== pytest -v ===
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/db/venv/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/db/projects/gcp-event-driven-ai-pipeline
+configfile: pyproject.toml
+testpaths: tests
+plugins: langsmith-0.16.9, anyio-4.16.0
+collecting ... collected 26 items
+
+tests/test_api_dlq.py::test_healthz_endpoint PASSED                      [  3%]
+tests/test_api_dlq.py::test_valid_gcs_json_and_idempotent_redelivery PASSED [  7%]
+tests/test_api_dlq.py::test_valid_gcs_plain_text_log_is_enriched PASSED  [ 11%]
+tests/test_api_dlq.py::test_non_finalize_gcs_event_is_ignored_cleanly PASSED [ 15%]
+tests/test_api_dlq.py::test_poison_pill_direct_pubsub_message_returns_422_for_dlq PASSED [ 19%]
+tests/test_api_dlq.py::test_invalid_base64_payload_returns_422_for_dlq PASSED [ 23%]
+tests/test_api_dlq.py::test_malformed_gcs_json_object_returns_422_for_dlq PASSED [ 26%]
+tests/test_api_dlq.py::test_malformed_outer_pubsub_envelope_returns_400 PASSED [ 30%]
+tests/test_extractor.py::test_vertex_ai_extractor_parses_valid_structured_json PASSED [ 34%]
+tests/test_extractor.py::test_vertex_ai_extractor_falls_back_on_endpoint_unavailable PASSED [ 38%]
+tests/test_extractor.py::test_vertex_ai_extractor_falls_back_on_invalid_llm_schema PASSED [ 42%]
+tests/test_extractor.py::test_deterministic_extractor_parses_plain_text_pressure_incident PASSED [ 46%]
+tests/test_idempotency.py::test_compute_event_id_is_deterministic_across_json_key_ordering PASSED [ 50%]
+tests/test_idempotency.py::test_compute_event_id_differs_for_distinct_incidents PASSED [ 53%]
+tests/test_idempotency.py::test_in_memory_warehouse_prevents_duplicate_inserts PASSED [ 57%]
+tests/test_idempotency.py::test_bigquery_merge_sql_enforces_event_id_deduplication PASSED [ 61%]
+tests/test_schemas.py::test_extracted_incident_fields_valid_and_normalizes_asset_id PASSED [ 65%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs0] PASSED [ 69%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs1] PASSED [ 73%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs2] PASSED [ 76%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs3] PASSED [ 80%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs4] PASSED [ 84%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs5] PASSED [ 88%]
+tests/test_schemas.py::test_extracted_incident_fields_rejects_invalid_values[bad_kwargs6] PASSED [ 92%]
+tests/test_schemas.py::test_raw_scada_incident_rejects_short_or_blank_log PASSED [ 96%]
+tests/test_schemas.py::test_pubsub_push_envelope_parses_camel_case_fields PASSED [100%]
+
+============================== 26 passed in 1.06s ==============================
+PYTEST_EXIT=0
