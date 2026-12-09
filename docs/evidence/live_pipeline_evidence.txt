@@ -1,0 +1,124 @@
+======================================================================
+LIVE GCP END-TO-END PIPELINE VERIFICATION EVIDENCE
+Timestamp (UTC): 2026-12-09T07:02:32Z
+======================================================================
+
+--- Infrastructure Summary (Sanitized) ---
+Raw GCS Bucket:       scada-raw-incidents-dev-5ac7206c
+Pub/Sub Topic:        scada-incidents-topic
+Pub/Sub Push Sub:     scada-enrichment-push-sub
+Pub/Sub DLQ Topic:    scada-incidents-dlq
+Pub/Sub DLQ Sub:      scada-incidents-dlq-sub
+Cloud Run Service:    scada-enrichment-worker (max_instance_count=2, private IAM)
+BigQuery Table:       <YOUR_GCP_PROJECT_ID>.scada_analytics.enriched_incidents
+BigQuery View:        <YOUR_GCP_PROJECT_ID>.scada_analytics.v_severity_fault_summary
+
+======================================================================
+SECURITY CHECK: Private IAM-Authenticated Cloud Run (No Public Access)
+======================================================================
+$ curl -s -o /dev/null -w "HTTP_STATUS=%{http_code}\n" -X POST https://scada-enrichment-worker-p74yaluh2a-uc.a.run.app/pubsub/push
+HTTP_STATUS=403
+
+======================================================================
+TEST 1: Upload Valid SCADA Incident Log to GCS -> Verify in BigQuery
+======================================================================
+$ gcloud storage cp data/sample_scada_incident.json gs://scada-raw-incidents-dev-5ac7206c/incidents/sample_scada_incident.json
+Copying file://data/sample_scada_incident.json to gs://scada-raw-incidents-dev-5ac7206c/incidents/sample_scada_incident.json
+  
+.
+Waiting 15s for GCS notification -> Pub/Sub push -> Cloud Run -> BigQuery MERGE...
+
+$ bq query --use_legacy_sql=false "SELECT event_id, source_uri, asset_id, severity, fault_category, confidence_score, extraction_method, model_name, root_cause_summary, recommended_action FROM `<YOUR_GCP_PROJECT_ID>.scada_analytics.enriched_incidents`"
+[
+  {
+    "asset_id": "PUMP-CW-104", 
+    "confidence_score": "0.82", 
+    "event_id": "549afd39091ccceb73dc768fd2e84f4a44191ba2a7c5992096c0398a936e365d", 
+    "extraction_method": "deterministic_fallback", 
+    "fault_category": "THERMAL", 
+    "model_name": "deterministic-scada-rules-v1", 
+    "recommended_action": "IMMEDIATE LOTO: Isolate PUMP-CW-104, verify cooling/lubrication flow, and inspect bearings and mechanical seals before restart.", 
+    "root_cause_summary": "Detected thermal anomaly on PUMP-CW-104: CRITICAL ALARM [PUMP-CW-104]: Cooling water circulation pump outboard bearing temperature spiked to 118.4C (trip threshold 105C) accompanied by 9.2 mm/s RMS radial vibration. PLC-04 initiated automatic protective trip af...", 
+    "severity": "CRITICAL", 
+    "source_uri": "gs://scada-raw-incidents-dev-5ac7206c/incidents/sample_scada_incident.json"
+  }
+]
+
+======================================================================
+TEST 2: Re-send Same Event -> Verify Idempotency Prevents Duplicate Row
+======================================================================
+$ gcloud storage cp data/sample_scada_incident.json gs://scada-raw-incidents-dev-5ac7206c/incidents/sample_scada_incident.json
+Copying file://data/sample_scada_incident.json to gs://scada-raw-incidents-dev-5ac7206c/incidents/sample_scada_incident.json
+  
+.
+Waiting 15s for duplicate delivery processing...
+
+$ bq query --use_legacy_sql=false "SELECT COUNT(*) AS total_rows, COUNT(DISTINCT event_id) AS unique_events FROM `<YOUR_GCP_PROJECT_ID>.scada_analytics.enriched_incidents`"
++------------+---------------+
+| total_rows | unique_events |
++------------+---------------+
+|          1 |             1 |
++------------+---------------+
+
+======================================================================
+TEST 3: Publish Corrupted / Poison-Pill Message -> Verify DLQ Routing
+======================================================================
+$ gcloud pubsub topics publish scada-incidents-topic --message='{"corrupted": true, "unexpected_blob": "!!!POISON_PILL_NO_SCADA_FIELDS!!!"}'
+messageIds:
+- '23671774374852505'
+Waiting 70s for 5 exponential-backoff retries (5s-15s) and Pub/Sub DLQ forwarding...
+
+$ gcloud pubsub subscriptions pull scada-incidents-dlq-sub --limit=5 --auto-ack --format=json
+[
+  {
+    "ackId": "BhYsXUZIUTcZCGhRDk9eIz81IChFEgADQVkvCVk5JzEbQXQDPg0Zcn1hdDtYFggLEQAsDQoRDWJcTkQHScfToZVXV0tYEAcETFV4WVoYCGFdWnMFUSXIi9ae6eXFCxs-fZm0jLMtLa-F2ak2ZiI9IRJLLD5-LDlFQV5AEkwnDERJUytDCypYEU4EISE-MD5FU0RQ",
+    "ackStatus": "SUCCESS",
+    "message": {
+      "attributes": {
+        "CloudPubSubDeadLetterSourceDeliveryCount": "5",
+        "CloudPubSubDeadLetterSourceSubscription": "scada-enrichment-push-sub",
+        "CloudPubSubDeadLetterSourceSubscriptionProject": "<YOUR_GCP_PROJECT_ID>",
+        "CloudPubSubDeadLetterSourceTopicPublishTime": "2026-12-09T07:03:13.674+00:00"
+      },
+      "data": "eyJjb3JydXB0ZWQiOiB0cnVlLCAidW5leHBlY3RlZF9ibG9iIjogIiEhIVBPSVNPTl9QSUxMX05PX1NDQURBX0ZJRUxEUyEhISJ9",
+      "messageId": "23669666135916620",
+      "publishTime": "2026-12-09T07:04:03.264Z"
+    }
+  }
+]
+
+Verify BigQuery row count unchanged (poison pill never inserted):
++------------+---------------+
+| total_rows | unique_events |
++------------+---------------+
+|          1 |             1 |
++------------+---------------+
+
+======================================================================
+BONUS: BigQuery Aggregation View (scada_analytics.v_severity_fault_summary)
+======================================================================
++---------------+----------+----------------+----------------+-----------------+----------------------+--------------------+--------------------------+---------------------+
+| incident_date | severity | fault_category | incident_count | affected_assets | avg_confidence_score | ai_extracted_count | fallback_extracted_count | latest_incident_at  |
++---------------+----------+----------------+----------------+-----------------+----------------------+--------------------+--------------------------+---------------------+
+|    2026-12-09 | CRITICAL | THERMAL        |              1 |               1 |                 0.82 |                  0 |                        1 | 2026-12-09 06:15:00 |
++---------------+----------+----------------+----------------+-----------------+----------------------+--------------------+--------------------------+---------------------+
+
+======================================================================
+CLOUD RUN WORKER STRUCTURED LOGS (Recent Events)
+======================================================================
+TIMESTAMP                    SEVERITY  STATUS  MESSAGE
+2026-12-09T07:03:51.121432Z
+2026-12-09T07:03:51.121122Z  ERROR             Poison-pill message rejected for DLQ routing | message_id=23671774374852505 delivery_attempt=5 error=Payload explicitly flagged as corrupted poison pill
+2026-12-09T07:03:51.097859Z  WARNING   422
+2026-12-09T07:03:39.090137Z
+2026-12-09T07:03:39.089886Z  ERROR             Poison-pill message rejected for DLQ routing | message_id=23671774374852505 delivery_attempt=4 error=Payload explicitly flagged as corrupted poison pill
+2026-12-09T07:03:39.075604Z  WARNING   422
+2026-12-09T07:03:28.051566Z
+2026-12-09T07:03:28.051339Z  ERROR             Poison-pill message rejected for DLQ routing | message_id=23671774374852505 delivery_attempt=3 error=Payload explicitly flagged as corrupted poison pill
+2026-12-09T07:03:28.044272Z  WARNING   422
+2026-12-09T07:03:21.063214Z
+2026-12-09T07:03:21.062959Z  ERROR             Poison-pill message rejected for DLQ routing | message_id=23671774374852505 delivery_attempt=2 error=Payload explicitly flagged as corrupted poison pill
+2026-12-09T07:03:21.057985Z  WARNING   422
+2026-12-09T07:03:14.406860Z
+2026-12-09T07:03:14.406396Z  ERROR             Poison-pill message rejected for DLQ routing | message_id=23671774374852505 delivery_attempt=1 error=Payload explicitly flagged as corrupted poison pill
+2026-12-09T07:02:55.703155Z
