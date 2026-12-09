@@ -4,6 +4,45 @@ A production-oriented, event-driven data & AI pipeline on **Google Cloud Platfor
 
 ---
 
+## How It Works (Layman's Airport Baggage Analogy)
+
+Think of this pipeline like an automated airport baggage handling system—except instead of suitcases, it processes raw industrial SCADA incident reports end to end:
+
+```mermaid
+flowchart TD
+    CHECKIN["1. Check-in Drop-Off<br/>Cloud Storage (GCS Bucket)<br/>Raw SCADA incident JSON uploaded"]
+    BELT["2. Conveyor Belt<br/>Pub/Sub Topic & Push Subscription<br/>Queues events smoothly"]
+
+    subgraph SCREEN["3. X-Ray Screening Room — Private Cloud Run Worker (OIDC Auth, scales to zero)"]
+        WORKER["Authenticate & Validate Payload"]
+        BARCODE{"Barcode Check<br/>SHA-256 event_id Idempotency"}
+        SKIP["Skip Duplicate<br/>Already processed"]
+    end
+
+    XRAY["4. Smart X-Ray & Customs Form<br/>Vertex AI Gemini + Pydantic Schema<br/>with Deterministic Fallback<br/>Outputs structured JSON"]
+    LEDGER["5. Airport Operations Ledger<br/>BigQuery enriched_incidents Table<br/>+ SQL Summary View"]
+    DLQ["6. Damaged Bag Chute<br/>Pub/Sub Dead-Letter Queue (DLQ)<br/>Catches corrupted poison-pill payloads<br/>after 5 retries (HTTP 422)"]
+
+    CHECKIN -->|"Raw SCADA JSON uploaded"| BELT
+    BELT -->|"OIDC-authenticated push"| WORKER
+    WORKER -->|"Valid payload"| BARCODE
+    WORKER -.->|"Corrupted poison pill<br/>HTTP 422 x 5 retries"| DLQ
+    BARCODE -->|"Duplicate event_id"| SKIP
+    BARCODE -->|"New incident"| XRAY
+    XRAY -->|"Structured JSON"| LEDGER
+```
+
+| Airport Analogy | GCP Service | Plain-English Role |
+| --- | --- | --- |
+| **Check-in Drop-Off** | Cloud Storage (GCS Bucket) | Raw SCADA incident JSON is uploaded, triggering an automatic event notification. |
+| **Conveyor Belt** | Pub/Sub Topic & Push Subscription | Smoothly queues and delivers incident events without dropping messages during traffic spikes. |
+| **X-Ray Screening Room + Barcode Check** | Private Cloud Run Worker (OIDC Auth, scales to zero) + SHA-256 `event_id` Idempotency | Only accepts authenticated Pub/Sub pushes, scales to zero when idle, and checks the SHA-256 `event_id` barcode to skip duplicates before running AI extraction. |
+| **Smart X-Ray & Customs Form** | Vertex AI Gemini + Pydantic Schema (with deterministic fallback) | Reads the raw report and fills out a strict, structured JSON record—falling back to deterministic rules if the AI endpoint is unavailable. |
+| **Airport Operations Ledger** | BigQuery `enriched_incidents` Table + SQL Summary View | Stores clean, deduplicated incident data for analytics and summary reporting. |
+| **Damaged Bag Chute** | Pub/Sub Dead-Letter Queue (DLQ) | Catches corrupted poison-pill payloads after 5 retries (HTTP `422`) so bad files never jam the pipeline. |
+
+---
+
 ## Architecture
 
 ```mermaid
