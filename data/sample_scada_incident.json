@@ -1,0 +1,8 @@
+{
+  "incident_id": "SCADA-INC-2026-0042",
+  "timestamp": "2026-12-09T06:15:00Z",
+  "site_id": "PLANT-WINDSOR-01",
+  "asset_id": "PUMP-CW-104",
+  "alarm_code": "ALM-THERM-902",
+  "raw_log": "CRITICAL ALARM [PUMP-CW-104]: Cooling water circulation pump outboard bearing temperature spiked to 118.4C (trip threshold 105C) accompanied by 9.2 mm/s RMS radial vibration. PLC-04 initiated automatic protective trip after lubrication oil pressure dropped to 0.4 bar. Field operator reported faint burning odor near mechanical seal housing."
+}

@@ -1,0 +1,4 @@
+2026-12-09T06:22:10Z | SITE=PLANT-WINDSOR-01 | ASSET=COMP-AIR-207 | ALARM=ALM-PRESS-411
+HIGH PRESSURE DIFFERENTIAL ALERT on Instrument Air Compressor COMP-AIR-207.
+Discharge pressure fluctuated between 6.1 bar and 9.4 bar while intake filter differential reached 1.8 bar.
+PLC-02 throttled inlet guide vanes to 35% to prevent surge. Maintenance inspection required on intake filter bank and pressure transmitter PT-207B.

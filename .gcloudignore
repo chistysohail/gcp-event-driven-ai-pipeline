@@ -1,0 +1,11 @@
+.git/
+.github/
+.pytest_cache/
+.ruff_cache/
+terraform/
+docs/
+tests/
+data/
+__pycache__/
+*.pyc
+.env
